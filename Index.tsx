@@ -1,193 +1,206 @@
-import { useState, useMemo } from 'react';
-import { FileUploadZone } from '@/components/FileUploadZone';
-import { PropertyDataTable } from '@/components/PropertyDataTable';
-import { StatsBar } from '@/components/StatsBar';
-import { parseExcelFile, exportToExcel } from '@/lib/excelParser';
-import type { PropertyRecord } from '@/lib/types';
-import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { Download, Trash2, Search, Zap, X } from 'lucide-react';
-import { useToast } from '@/hooks/use-toast';
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>SkipTrace Pro</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
 
-const Index = () => {
-  const [records, setRecords] = useState<PropertyRecord[]>([]);
-  const [isLoading, setIsLoading] = useState(false);
-  const [searchQuery, setSearchQuery] = useState('');
-  const [statusFilter, setStatusFilter] = useState<string>('all');
-  const [zipFilter, setZipFilter] = useState('');
-  const { toast } = useToast();
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 
-  const filteredRecords = useMemo(() => {
-    return records.filter((r) => {
-      if (statusFilter !== 'all' && r.status !== statusFilter) return false;
-      if (zipFilter && !r.zipCode.includes(zipFilter)) return false;
-      if (searchQuery) {
-        const q = searchQuery.toLowerCase();
-        return (
-          r.propertyAddress.toLowerCase().includes(q) ||
-          r.ownerName.toLowerCase().includes(q) ||
-          r.mailingAddress.toLowerCase().includes(q) ||
-          r.pin.toLowerCase().includes(q)
-        );
-      }
-      return true;
-    });
-  }, [records, searchQuery, statusFilter, zipFilter]);
+<style>
+body{
+font-family: Arial;
+background:#f5f5f5;
+margin:0;
+}
 
-  const uniqueZips = useMemo(() => [...new Set(records.map((r) => r.zipCode).filter(Boolean))].sort(), [records]);
-  const hasFilters = searchQuery || statusFilter !== 'all' || zipFilter;
+header{
+background:white;
+padding:15px 30px;
+border-bottom:1px solid #ddd;
+display:flex;
+justify-content:space-between;
+align-items:center;
+}
 
-  const handleFileSelect = async (file: File) => {
-    setIsLoading(true);
-    try {
-      const parsed = await parseExcelFile(file);
-      setRecords(parsed);
-      toast({
-        title: 'File loaded',
-        description: `${parsed.length} records imported successfully.`,
-      });
-    } catch (err: any) {
-      toast({
-        title: 'Error',
-        description: err.message || 'Failed to parse file',
-        variant: 'destructive',
-      });
-    } finally {
-      setIsLoading(false);
-    }
-  };
+h1{
+margin:0;
+}
 
-  const handleExport = () => {
-    exportToExcel(records);
-    toast({ title: 'Exported', description: 'Results downloaded as Excel file.' });
-  };
+.container{
+max-width:1100px;
+margin:auto;
+padding:30px;
+}
 
-  const handleClear = () => {
-    setRecords([]);
-  };
+.upload{
+border:2px dashed #aaa;
+padding:40px;
+text-align:center;
+background:white;
+cursor:pointer;
+}
 
-  return (
-    <div className="min-h-screen bg-background">
-      {/* Header */}
-      <header className="border-b border-border bg-card/80 backdrop-blur-sm sticky top-0 z-10">
-        <div className="container max-w-7xl mx-auto px-4 py-4 flex items-center justify-between">
-          <div className="flex items-center gap-3">
-            <div className="w-9 h-9 rounded-lg bg-primary flex items-center justify-center">
-              <Search className="w-5 h-5 text-primary-foreground" />
-            </div>
-            <div>
-              <h1 className="text-xl font-bold font-display tracking-tight">SkipTrace Pro</h1>
-              <p className="text-xs text-muted-foreground">Real Estate Contact Finder</p>
-            </div>
-          </div>
-          {records.length > 0 && (
-            <div className="flex items-center gap-2">
-              <Button variant="outline" size="sm" onClick={handleClear}>
-                <Trash2 className="w-4 h-4 mr-1" /> Clear
-              </Button>
-              <Button size="sm" onClick={handleExport}>
-                <Download className="w-4 h-4 mr-1" /> Export
-              </Button>
-            </div>
-          )}
-        </div>
-      </header>
+.controls{
+margin:20px 0;
+display:flex;
+gap:10px;
+}
 
-      <main className="container max-w-7xl mx-auto px-4 py-8 space-y-6">
-        {records.length === 0 ? (
-          <div className="max-w-2xl mx-auto space-y-8 pt-12">
-            <div className="text-center space-y-3">
-              <div className="w-16 h-16 mx-auto rounded-2xl bg-primary/10 flex items-center justify-center">
-                <Zap className="w-8 h-8 text-primary" />
-              </div>
-              <h2 className="text-3xl font-bold font-display tracking-tight">
-                Skip Trace Your Properties
-              </h2>
-              <p className="text-muted-foreground max-w-md mx-auto">
-                Upload your Cook County property data and find owner contact information — phone numbers, emails, and mailing addresses.
-              </p>
-            </div>
-            <FileUploadZone onFileSelect={handleFileSelect} isLoading={isLoading} />
-            <div className="grid grid-cols-3 gap-4 text-center">
-              {[
-                { step: '1', label: 'Upload Excel', desc: 'Property data from Cook County' },
-                { step: '2', label: 'Skip Trace', desc: 'Find owner contact info' },
-                { step: '3', label: 'Export Results', desc: 'Download enriched data' },
-              ].map(({ step, label, desc }) => (
-                <div key={step} className="space-y-1">
-                  <div className="w-8 h-8 mx-auto rounded-full bg-primary/10 text-primary font-bold text-sm flex items-center justify-center">
-                    {step}
-                  </div>
-                  <p className="font-semibold text-sm">{label}</p>
-                  <p className="text-xs text-muted-foreground">{desc}</p>
-                </div>
-              ))}
-            </div>
-          </div>
-        ) : (
-          <>
-            <StatsBar records={records} />
-            <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-              <div>
-                <h2 className="text-lg font-semibold font-display">Property Records</h2>
-                <p className="text-sm text-muted-foreground">
-                  {filteredRecords.length} of {records.length} properties
-                  {hasFilters ? ' (filtered)' : ' — ready for skip tracing'}
-                </p>
-              </div>
-              <label className="cursor-pointer">
-                <input type="file" accept=".xlsx,.xls,.csv" className="hidden" onChange={(e) => { const f = e.target.files?.[0]; if (f) handleFileSelect(f); }} />
-                <Button variant="outline" size="sm" asChild><span>Replace File</span></Button>
-              </label>
-            </div>
+input,select{
+padding:10px;
+}
 
-            {/* Filters */}
-            <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
-              <div className="relative flex-1">
-                <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
-                <Input
-                  placeholder="Search address, owner, PIN..."
-                  value={searchQuery}
-                  onChange={(e) => setSearchQuery(e.target.value)}
-                  className="pl-9"
-                />
-              </div>
-              <Select value={statusFilter} onValueChange={setStatusFilter}>
-                <SelectTrigger className="w-full sm:w-[150px]">
-                  <SelectValue placeholder="Status" />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="all">All Statuses</SelectItem>
-                  <SelectItem value="pending">Pending</SelectItem>
-                  <SelectItem value="found">Found</SelectItem>
-                  <SelectItem value="not_found">Not Found</SelectItem>
-                </SelectContent>
-              </Select>
-              <Select value={zipFilter || 'all'} onValueChange={(v) => setZipFilter(v === 'all' ? '' : v)}>
-                <SelectTrigger className="w-full sm:w-[150px]">
-                  <SelectValue placeholder="ZIP Code" />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="all">All ZIPs</SelectItem>
-                  {uniqueZips.map((z) => (
-                    <SelectItem key={z} value={z}>{z}</SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-              {hasFilters && (
-                <Button variant="ghost" size="sm" onClick={() => { setSearchQuery(''); setStatusFilter('all'); setZipFilter(''); }}>
-                  <X className="w-4 h-4 mr-1" /> Clear
-                </Button>
-              )}
-            </div>
+table{
+width:100%;
+border-collapse:collapse;
+background:white;
+}
 
-            <PropertyDataTable records={filteredRecords} />
-          </>
-        )}
-      </main>
-    </div>
-  );
-};
+th,td{
+padding:10px;
+border-bottom:1px solid #eee;
+text-align:left;
+}
 
-export default Index;
+button{
+padding:10px 15px;
+background:#2563eb;
+color:white;
+border:none;
+cursor:pointer;
+}
+
+.stats{
+margin-bottom:20px;
+font-weight:bold;
+}
+</style>
+</head>
+
+<body>
+
+<header>
+<h1>SkipTrace Pro</h1>
+<div>
+<button onclick="exportExcel()">Export</button>
+<button onclick="clearData()">Clear</button>
+</div>
+</header>
+
+<div class="container">
+
+<div class="upload">
+<input type="file" id="fileInput">
+<p>Upload Excel / CSV File</p>
+</div>
+
+<div class="controls">
+<input type="text" id="search" placeholder="Search address or owner">
+</div>
+
+<div class="stats" id="stats"></div>
+
+<table id="table">
+<thead>
+<tr>
+<th>Address</th>
+<th>Owner</th>
+<th>Mailing Address</th>
+<th>ZIP</th>
+<th>PIN</th>
+</tr>
+</thead>
+<tbody></tbody>
+</table>
+
+</div>
+
+<script>
+
+let records = []
+
+document.getElementById("fileInput").addEventListener("change", handleFile)
+
+function handleFile(e){
+
+const file = e.target.files[0]
+const reader = new FileReader()
+
+reader.onload = function(evt){
+
+const data = new Uint8Array(evt.target.result)
+const workbook = XLSX.read(data,{type:'array'})
+const sheet = workbook.Sheets[workbook.SheetNames[0]]
+
+records = XLSX.utils.sheet_to_json(sheet)
+
+renderTable(records)
+
+}
+
+reader.readAsArrayBuffer(file)
+
+}
+
+function renderTable(data){
+
+const tbody = document.querySelector("#table tbody")
+tbody.innerHTML = ""
+
+data.forEach(r=>{
+
+const row = document.createElement("tr")
+
+row.innerHTML = `
+<td>${r.propertyAddress || ""}</td>
+<td>${r.ownerName || ""}</td>
+<td>${r.mailingAddress || ""}</td>
+<td>${r.zipCode || ""}</td>
+<td>${r.pin || ""}</td>
+`
+
+tbody.appendChild(row)
+
+})
+
+document.getElementById("stats").innerText =
+data.length + " records loaded"
+
+}
+
+document.getElementById("search").addEventListener("input",function(){
+
+const q = this.value.toLowerCase()
+
+const filtered = records.filter(r=>
+(r.propertyAddress || "").toLowerCase().includes(q) ||
+(r.ownerName || "").toLowerCase().includes(q)
+)
+
+renderTable(filtered)
+
+})
+
+function exportExcel(){
+
+const ws = XLSX.utils.json_to_sheet(records)
+const wb = XLSX.utils.book_new()
+
+XLSX.utils.book_append_sheet(wb,ws,"Data")
+
+XLSX.writeFile(wb,"skiptrace_results.xlsx")
+
+}
+
+function clearData(){
+
+records = []
+renderTable(records)
+
+}
+
+</script>
+
+</body>
+</html>
